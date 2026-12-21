@@ -1,0 +1,16 @@
+{
+  "note": "Throwaway test key/IV, not the ScanSnap Home key (that one is built into scansnap/crypto.py).",
+  "key_hex": "0123456789abcdef0123456789abcdef",
+  "iv_hex": "abcdef0123456789",
+  "algorithm": "AES-256-CBC + PKCS7, then base64",
+  "cases": [
+    {
+      "plaintext": "exampleuser",
+      "blob": "9IPVH9TDRDDfQ/C61Zw4Dw=="
+    },
+    {
+      "plaintext": "example-pw",
+      "blob": "PPdB1UPkH59ViRrjRjjb1A=="
+    }
+  ]
+}

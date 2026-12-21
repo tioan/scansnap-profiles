@@ -1,0 +1,519 @@
+{
+  "conn_user": {
+    "select": {
+      "id": "1111111111111111",
+      "kind": 1
+    },
+    "users": [
+      {
+        "app_ver": 1,
+        "color_id": 1,
+        "host_id": "1111111111111111",
+        "icon_id": 9,
+        "name": "host-primary",
+        "prof_stat": 1,
+        "scloud_user": ""
+      },
+      {
+        "app_ver": 1,
+        "color_id": 4,
+        "host_id": "2222222222222222",
+        "icon_id": 1,
+        "name": "host-secondary",
+        "prof_stat": 1,
+        "scloud_user": ""
+      }
+    ]
+  },
+  "profiles": [
+    {
+      "classification_type": 6,
+      "color_id": 1,
+      "disp_order": 1,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 1,
+      "isScanSnapCloud": false,
+      "operate_limit": 0,
+      "prof_desc": "Automatically identifies the document as one of ",
+      "prof_id": "707AA556DB9961E9A912F2C0E3C52EEA",
+      "prof_name": "ScanSnap Home",
+      "prof_revision": 0,
+      "prof_type": 0,
+      "scan_info": [
+        {
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "document",
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        },
+        {
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "card",
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        },
+        {
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "receipt",
+          "long_page": true,
+          "paper_handling": "single",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        },
+        {
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray"
+          ],
+          "doc_type": "photo",
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": false,
+      "user_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "user_name": "host-primary"
+    },
+    {
+      "classification_type": 1,
+      "color_id": 1,
+      "disp_order": 2,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 7,
+      "isScanSnapCloud": false,
+      "operate_limit": 0,
+      "prof_desc": "Scan, review and edit images before saving to a ",
+      "prof_id": "81ECB7BF80F7E3EFD003F7D2015D87D9",
+      "prof_name": "Scan to Folder",
+      "prof_revision": 0,
+      "prof_type": 0,
+      "scan_info": [
+        {
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "document",
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": true,
+      "user_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "user_name": "host-primary"
+    },
+    {
+      "classification_type": 1,
+      "color_id": 1,
+      "disp_order": 3,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 3,
+      "isScanSnapCloud": false,
+      "operate_limit": 0,
+      "prof_desc": "Opens an e-mail send window and attaches scanned",
+      "prof_id": "1A4DF434C5564E3D18012E577BBF5C00",
+      "prof_name": "Scan to Email",
+      "prof_revision": 0,
+      "prof_type": 0,
+      "scan_info": [
+        {
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "document",
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": true,
+      "user_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "user_name": "host-primary"
+    },
+    {
+      "classification_type": 2,
+      "color_id": 1,
+      "disp_order": 4,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 2,
+      "isScanSnapCloud": false,
+      "operate_limit": 0,
+      "prof_desc": "Scans a business card and saves the file.\nAutoma",
+      "prof_id": "02C21C60711FF58267EEF9D56EAE60FB",
+      "prof_name": "Business Cards",
+      "prof_revision": 0,
+      "prof_type": 0,
+      "scan_info": [
+        {
+          "color_mode": "color",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "card",
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "superfine",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": true,
+      "user_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "user_name": "host-primary"
+    },
+    {
+      "classification_type": 3,
+      "color_id": 1,
+      "disp_order": 5,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 24,
+      "isScanSnapCloud": false,
+      "operate_limit": 0,
+      "prof_desc": "Scans receipts and saves the files one by one.\nY",
+      "prof_id": "449E0F1C5A57D5C5F426662085A2C02D",
+      "prof_name": "Receipts",
+      "prof_revision": 0,
+      "prof_type": 0,
+      "scan_info": [
+        {
+          "color_mode": "color",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "doc_type": "receipt",
+          "long_page": true,
+          "paper_handling": "single",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "resolution": "superfine",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine",
+            "excellent"
+          ],
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": true,
+      "user_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "user_name": "host-primary"
+    },
+    {
+      "classification_type": 1,
+      "color_id": 1,
+      "disp_order": 6,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 7,
+      "isScanSnapCloud": false,
+      "network_folder_info": {
+        "domain": "",
+        "folder_path": "/share/example",
+        "host_id": "1111111111111111",
+        "ip_address": "198.51.100.10",
+        "isRequestAuth": 1,
+        "password": "PPdB1UPkH59ViRrjRjjb1A==",
+        "server_host": "198.51.100.10",
+        "user": "9IPVH9TDRDDfQ/C61Zw4Dw=="
+      },
+      "operate_limit": 0,
+      "prof_desc": "Scan, review and edit images before saving to a ",
+      "prof_id": "63913E931AD0E36FB04A1BDD2B06400C",
+      "prof_name": "Example Folder",
+      "prof_revision": 1,
+      "prof_type": 3,
+      "scan_info": [
+        {
+          "blank_page": true,
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "compress": 3,
+          "doc_type": "document",
+          "file_format": 2,
+          "file_format_select": [
+            "jpeg",
+            "pdf"
+          ],
+          "file_name_rule": {
+            "date_format": 16,
+            "kind": 1,
+            "prefix": "no_title"
+          },
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "paper_size": 0,
+          "reduce_bleed_through": 2,
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine"
+          ],
+          "rotate": 0,
+          "scan_mode": 1,
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": true,
+      "user_id": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "user_name": "host-primary"
+    },
+    {
+      "classification_type": 1,
+      "color_id": 1,
+      "disp_order": 7,
+      "feed": "normal",
+      "feed_select": [
+        "normal",
+        "continuous",
+        "manual"
+      ],
+      "host_address": "203.0.113.5",
+      "icon_id": 7,
+      "isScanSnapCloud": false,
+      "network_folder_info": {
+        "domain": "",
+        "folder_path": "/share/example",
+        "host_id": "2222222222222222",
+        "ip_address": "198.51.100.10",
+        "isRequestAuth": 1,
+        "password": "PPdB1UPkH59ViRrjRjjb1A==",
+        "server_host": "198.51.100.10",
+        "user": "9IPVH9TDRDDfQ/C61Zw4Dw=="
+      },
+      "operate_limit": 0,
+      "prof_desc": "Scan, review and edit images before saving to a ",
+      "prof_id": "90B873208E01FEB78F542738A6B091D8",
+      "prof_name": "Foreign Folder",
+      "prof_revision": 1,
+      "prof_type": 3,
+      "scan_info": [
+        {
+          "blank_page": true,
+          "color_mode": "auto",
+          "color_mode_select": [
+            "auto",
+            "color",
+            "gray",
+            "monochrome"
+          ],
+          "compress": 3,
+          "doc_type": "document",
+          "file_format": 2,
+          "file_format_select": [
+            "jpeg",
+            "pdf"
+          ],
+          "file_name_rule": {
+            "date_format": 16,
+            "kind": 1,
+            "prefix": "no_title"
+          },
+          "long_page": true,
+          "paper_handling": "both",
+          "paper_handling_select": [
+            "both",
+            "single"
+          ],
+          "paper_size": 0,
+          "reduce_bleed_through": 2,
+          "resolution": "auto",
+          "resolution_select": [
+            "auto",
+            "normal",
+            "fine",
+            "superfine"
+          ],
+          "rotate": 0,
+          "scan_mode": 1,
+          "service_name": ""
+        }
+      ],
+      "scan_limit": 0,
+      "sdk_prof": 0,
+      "use_default": true,
+      "user_id": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "user_name": "host-secondary"
+    }
+  ],
+  "version": 1
+}
