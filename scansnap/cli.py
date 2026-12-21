@@ -10,7 +10,9 @@ from . import crypto, device, profiles, spec, wire
 
 
 def _parser():
-    p = argparse.ArgumentParser(prog="scansnap", description=__doc__)
+    # No abbreviations: Python 3.11 reads "create --user" as an abbreviation of
+    # --user-id/--user-name.
+    p = argparse.ArgumentParser(prog="scansnap", description=__doc__, allow_abbrev=False)
     p.add_argument("--device", help="scanner address, or file:<state.json> for an offline copy")
     p.add_argument("--commit", action="store_true", help="write for real (default: dry run)")
     p.add_argument("--key-file", help="file with the AES key (hex); else $SCANSNAP_AES_KEY, else ScanSnap Home's")
