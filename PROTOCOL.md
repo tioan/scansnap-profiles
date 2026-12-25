@@ -129,6 +129,32 @@ A profile is an opaque dict; preserve every field on a round trip. Top-level key
 - A freshly created profile must carry the full top-level field set (see the fixture),
   not only name/type/network_folder_info, or the scanner rejects it.
 
+### scan_info[].rotate
+
+Page rotation, an integer. ScanSnap Home's binary lists its option names in the order of the
+middle column; the values verified on the scanner fit that order as an index. For the other
+values the index is only a hypothesis.
+
+| Value | Option name (order in the binary) | Seen on the iX1600 (fw 0V00) |
+|---|---|---|
+| 0 | OFF | verified: no rotation |
+| 1 | Auto | not tested |
+| 2 | Duplex CW90 RL | verified: front 90° clockwise, back 90° counter-clockwise ("Rotate 90° CW (vertical bound)") |
+| 3 | Duplex CW90 UD | not tested |
+| 4 | Duplex CW180 RL | verified: both sides 180° ("Rotate 180° (vertical bound)") |
+| 5 | Duplex CW180 UD | not tested |
+| 6 | Duplex CCW90 RL | not tested |
+| 7 | Duplex CCW90 UD | not tested |
+| 8 | CW90 | not tested |
+| 9 | CW180 | not tested |
+| 10 | CCW90 | not tested |
+
+Measured with `paper_handling: both`, one double-sided sheet per value, loaded printed side to
+the back and top edge up: the orientation came from OCRmyPDF's "page is facing" messages and
+was checked by eye. Loaded that way, both sides arrive upside down with 0 and upright with 4.
+PFU's help offers automatic rotation only for profiles managed on a computer, not for network
+folders.
+
 ### network_folder_info (prof_type 3)
 
 ```json

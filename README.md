@@ -41,6 +41,9 @@ user_name = "scanner-sync"                    # shown on the panel, at most 30 c
 address = "192.0.2.10"   # the SMB server; an IP is safest (a name must resolve on the scanner)
 domain = ""
 
+[scan]                   # optional: scan settings for all profiles
+rotate = 4               # page rotation, the scanner's integer (PROTOCOL.md)
+
 [[profile]]
 name = "Alice"
 folder_path = "/Share/Alice"
@@ -52,6 +55,7 @@ name = "Bob"
 folder_path = "/Share/Bob"
 user = "bob_scanner"
 password_ref = "bob_scanner"
+rotate = 0                       # optional: wins over [scan]
 ```
 
 Then:
@@ -65,10 +69,12 @@ The first command prints the plan. The second writes it. After the first write, 
 
 `--password-command` runs without a shell; `{ref}` is replaced by the profile's `password_ref`. Passwords stay in memory and are never printed; the plan names changed fields, not values.
 
+`rotate` is the integer the scanner stores; [PROTOCOL.md](PROTOCOL.md) lists the values (0, 2 and 4 are verified). Without it, a new profile gets 0 (no rotation) and `apply` leaves the value of an existing profile alone.
+
 Other commands:
 
 ```
-scansnap --device ... --host-id H --user-id U --user-name N create --name N --server IP --folder F --user U --password-ref R
+scansnap --device ... --host-id H --user-id U --user-name N create --name N --server IP --folder F --user U --password-ref R [--rotate V]
 scansnap --device ... --host-id H --user-id U --user-name N copy SRC DST [--folder F] [--server S]
 scansnap --device ... --host-id H --user-id U [--allow-foreign] delete NAME
 scansnap --device ... --host-id H --user-id U restore scanner.json

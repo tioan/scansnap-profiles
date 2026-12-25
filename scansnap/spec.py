@@ -7,11 +7,16 @@
     [server]
     address = "192.0.2.10"        # IP preferred; a hostname leaves ip_address empty
     domain = ""
+    [scan]                        # optional: scan settings for all profiles
+    rotate = 4                    # page rotation, the device's integer (PROTOCOL.md)
     [[profile]]
     name = "Docs"
     folder_path = "Share/Docs"
     user = "alice"
     password_ref = "alice"        # handed to the password command, never stored
+    rotate = 0                    # optional: wins over [scan]
+
+Without `rotate`, a new profile gets 0 and apply leaves an existing value alone.
 """
 
 import json
@@ -38,11 +43,29 @@ def load(path):
             raise SpecError(f"spec lacks {k!r}")
     if "address" not in data["server"]:
         raise SpecError("spec lacks server.address")
+    scan = data.get("scan", {})
+    if not isinstance(scan, dict):
+        raise SpecError("spec 'scan' must be a table")
+    _check_rotate(scan, "scan")
     for p in data["profile"]:
         for k in ("name", "folder_path", "user", "password_ref"):
             if not p.get(k):
                 raise SpecError(f"profile {p.get('name', '?')!r} lacks {k!r}")
+        _check_rotate(p, f"profile {p['name']!r}")
     return data
+
+
+def _check_rotate(table, where):
+    # type(), not isinstance(): a bool is not a rotation.
+    if "rotate" in table and (type(table["rotate"]) is not int or table["rotate"] < 0):
+        raise SpecError(f"{where}: rotate must be a non-negative integer")
+
+
+def rotations(spec):
+    """{profile name: rotate} for the profiles the spec sets a rotation for."""
+    default = spec.get("scan", {})
+    return {p["name"]: {**default, **p}["rotate"] for p in spec["profile"]
+            if "rotate" in default or "rotate" in p}
 
 
 def fetch_password(command, ref):
@@ -70,10 +93,11 @@ def identity(data):
 def build(spec, key, iv, password_command):
     srv = spec["server"]
     ident = identity(spec)
+    rotate = rotations(spec)
     out = []
     for p in spec["profile"]:
         out.append(profiles.build_network_folder(
             p["name"], ident, srv["address"], p["folder_path"], p["user"],
             fetch_password(password_command, p["password_ref"]), key, iv,
-            domain=srv.get("domain", "")))
+            domain=srv.get("domain", ""), rotate=rotate.get(p["name"], 0)))
     return out

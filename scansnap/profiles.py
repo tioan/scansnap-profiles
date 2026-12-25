@@ -96,7 +96,7 @@ def new_prof_id():
     return secrets.token_hex(16).upper()
 
 
-def _scan_info():
+def _scan_info(rotate):
     return [{
         "blank_page": True,
         "color_mode": "auto",
@@ -113,17 +113,18 @@ def _scan_info():
         "reduce_bleed_through": 2,
         "resolution": "auto",
         "resolution_select": ["auto", "normal", "fine", "superfine"],
-        "rotate": 0,
+        "rotate": rotate,
         "scan_mode": 1,
         "service_name": "",
     }]
 
 
 def build_network_folder(name, identity, server, folder_path, user, password,
-                         key, iv, domain="", request_auth=True):
+                         key, iv, domain="", request_auth=True, rotate=0):
     """A complete network-folder profile with the fixture's full field set.
 
     `server` is an IP (both fields) or a hostname (ip_address stays empty).
+    `rotate` is the device's page-rotation integer (PROTOCOL.md).
     disp_order and an empty host_address are filled in when the plan places it.
     """
     try:
@@ -157,7 +158,7 @@ def build_network_folder(name, identity, server, folder_path, user, password,
         NAME_KEY: name,
         "prof_revision": 1,
         "prof_type": PROF_TYPE_NETWORK_FOLDER,
-        "scan_info": _scan_info(),
+        "scan_info": _scan_info(rotate),
         "scan_limit": 0,
         "sdk_prof": 0,
         "use_default": True,
@@ -224,14 +225,16 @@ def _finish(state, changes):
     return Plan(state, changes, warnings)
 
 
-def plan_apply(state, desired, identity, prune=False, allow_foreign=False):
+def plan_apply(state, desired, identity, prune=False, allow_foreign=False, rotate=None):
     """Reconcile this client's profiles to `desired` (a list of built profiles).
 
     An existing profile of ours keeps its other fields (prof_id, disp_order, ...);
-    only network_folder_info is brought to the spec. With prune, our profiles that
-    are not in the spec are removed; with allow_foreign as well, so are other
-    hosts' profiles that are not in the spec.
+    only network_folder_info is brought to the spec, and scan_info[].rotate for the
+    names in `rotate` ({name: value}); other profiles keep the device's rotation.
+    With prune, our profiles that are not in the spec are removed; with
+    allow_foreign as well, so are other hosts' profiles that are not in the spec.
     """
+    rotate = rotate or {}
     new = copy.deepcopy(state)
     want = {p[NAME_KEY]: p for p in desired}
     if len(want) != len(desired):
@@ -248,6 +251,9 @@ def plan_apply(state, desired, identity, prune=False, allow_foreign=False):
             seen.add(n)
             merged = copy.deepcopy(p)
             merged[NF_KEY] = want[n][NF_KEY]
+            if n in rotate:
+                for info in merged.get("scan_info") or []:
+                    info["rotate"] = rotate[n]
             if not _nf_differs(p, merged):
                 changes.append(Change("keep", n))
             else:
@@ -325,7 +331,13 @@ def _nf_differs(old, new):
     return rest(old) != rest(new) or bool(_changed_nf_keys(old, new))
 
 
+def _rotations(profile):
+    return [i.get("rotate") for i in profile.get("scan_info") or []]
+
+
 def _diff(old, new):
-    """Names of the changed network-folder fields, never their values."""
+    """Names of the changed fields, never their values."""
     keys = _changed_nf_keys(old, new)
+    if _rotations(old) != _rotations(new):
+        keys.append("rotate")
     return "changed: " + ", ".join(keys or ["other fields"])

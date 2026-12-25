@@ -4,6 +4,7 @@ State tests run on fixtures/state_get.json, crypto tests on fixtures/crypto_vect
 (a throwaway key, not the ScanSnap Home constant).
 """
 
+import contextlib
 import copy
 import datetime as dt
 import io
@@ -82,6 +83,23 @@ class Base(unittest.TestCase):
 
     def built(self, name="A", folder="S/A"):
         return profiles.build_network_folder(name, IDENT, "192.0.2.10", folder, "u", "p", KEY, IV)
+
+    def set_spec(self, scan=None, profile=None):
+        """Rewrite the spec with a [scan] table and extra keys for profile A."""
+        with open(self.spec) as f:
+            s = json.load(f)
+        s.pop("scan", None)
+        if scan is not None:
+            s["scan"] = scan
+        s["profile"][0].pop("rotate", None)
+        s["profile"][0].update(profile or {})
+        with open(self.spec, "w") as f:
+            json.dump(s, f)
+
+    @staticmethod
+    def rotation(state, name="A"):
+        return [i["rotate"] for p in state["profiles"] if p["prof_name"] == name
+                for i in p["scan_info"]]
 
 
 class TestCrypto(Base):
@@ -249,6 +267,32 @@ class TestProfiles(Base):
         self.assertEqual(new["disp_order"], old["disp_order"])
         self.assertEqual(new["network_folder_info"]["folder_path"], "S/B")
 
+    def test_build_rotate(self):
+        self.assertEqual(self.built()["scan_info"][0]["rotate"], 0)
+        new = profiles.build_network_folder("n", IDENT, "192.0.2.1", "f", "u", "p", KEY, IV,
+                                            rotate=4)
+        self.assertEqual(new["scan_info"][0]["rotate"], 4)
+
+    def test_apply_leaves_rotate_alone_unless_set(self):
+        first = profiles.plan_apply(self.fixture, [self.built()], IDENT).state
+        first["profiles"][-1]["scan_info"][0]["rotate"] = 4
+        plan = profiles.plan_apply(first, [self.built()], IDENT)
+        self.assertEqual([c.action for c in plan.changes], ["keep"])
+        self.assertEqual(self.rotation(plan.state), [4])
+        self.assertFalse(profiles.plan_apply(first, [self.built()], IDENT, rotate={"A": 4}).dirty)
+
+    def test_apply_updates_rotate(self):
+        first = profiles.plan_apply(self.fixture, [self.built()], IDENT).state
+        first["profiles"][-1]["scan_info"][0]["unknown_field"] = "kept"
+        plan = profiles.plan_apply(first, [self.built()], IDENT, rotate={"A": 4})
+        self.assertEqual([(c.action, c.detail) for c in plan.changes],
+                         [("update", "changed: rotate")])
+        self.assertEqual(self.rotation(plan.state), [4])
+        self.assertEqual(plan.profiles[-1]["scan_info"][0]["unknown_field"], "kept")
+        self.assertEqual(self.rotation(first), [0])  # the input is not mutated
+        both = profiles.plan_apply(first, [self.built(folder="S/B")], IDENT, rotate={"A": 4})
+        self.assertEqual(both.changes[0].detail, "changed: folder_path, rotate")
+
     def test_delete_foreign_refused_by_default(self):
         for n in ("Foreign Folder", "Receipts"):
             with self.assertRaises(profiles.ProfileError):
@@ -311,6 +355,38 @@ class TestCli(Base):
         rc, out = self.run_cli("apply", self.spec, commit=True)
         self.assertIn("nothing to change", out)
         self.assertEqual(self.state(), st)
+
+    def test_apply_rotate_from_the_spec(self):
+        self.set_spec(scan={"rotate": 4})
+        self.assertEqual(self.run_cli("apply", self.spec, commit=True)[0], 0)
+        self.assertEqual(self.rotation(self.state()), [4])
+        self.set_spec()  # no field: the device's value stays
+        rc, out = self.run_cli("apply", self.spec, commit=True)
+        self.assertIn("nothing to change", out)
+        self.assertEqual(self.rotation(self.state()), [4])
+        self.set_spec(scan={"rotate": 4}, profile={"rotate": 2})  # the profile wins
+        rc, out = self.run_cli("apply", self.spec, commit=True)
+        self.assertIn("update   A (changed: rotate)", out)
+        self.assertEqual(self.rotation(self.state()), [2])
+
+    def test_apply_rejects_a_bad_rotate(self):
+        self.set_spec(scan={"rotate": -1})
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.run_cli("apply", self.spec, commit=True)[0], 1)
+        self.assertIn("rotate", err.getvalue())
+        self.assertEqual(self.state(), self.fixture)
+
+    def test_create_rotate(self):
+        create = [*ID_ARGS, "create", "--server", "192.0.2.1", "--folder", "f", "--user", "u",
+                  "--password-ref", "r"]
+        self.assertEqual(self.run_cli(*create, "--name", "C", commit=True)[0], 0)
+        self.assertEqual(self.run_cli(*create, "--name", "D", "--rotate", "4", commit=True)[0], 0)
+        self.assertEqual(self.rotation(self.state(), "C"), [0])
+        self.assertEqual(self.rotation(self.state(), "D"), [4])
+        for bad in ("-1", "4.0", "x", ""):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.run_cli(*create, "--name", "E", "--rotate", bad, commit=True)
+        self.assertNotIn("E", names(self.state()))
 
     def test_output_has_no_secret(self):
         rc, out = self.run_cli("apply", self.spec, commit=True)
@@ -642,6 +718,19 @@ class TestNetworkDevice(Base):
         with open(m) as f:
             self.assertIn("scansnap_device_up 1", f.read())
 
+    def test_cli_apply_rotate(self):
+        base = ["--device", self.fake.address, "--key-file", self.keyf, "--iv-file", self.ivf,
+                "--password-command", "printf %s secret-{ref}", "--timeout", "5"]
+        self.assertEqual(cli.run(base + ["--commit", "apply", self.spec], io.StringIO()), 0)
+        self.set_spec(scan={"rotate": 4})
+        out = io.StringIO()
+        self.assertEqual(cli.run(base + ["--commit", "apply", self.spec], out), 0)
+        self.assertIn("update   A (changed: rotate)", out.getvalue())
+        self.assertEqual(self.rotation(self.fake.state), [4])
+        out = io.StringIO()
+        self.assertEqual(cli.run(base + ["apply", self.spec], out), 0)
+        self.assertIn("nothing to change", out.getvalue())
+
     def test_status_down(self):
         m = os.path.join(self.tmp.name, "m.prom")
         self.fake.close()
@@ -665,6 +754,41 @@ class TestSpec(unittest.TestCase):
     def test_bad_identity_in_spec(self):
         with self.assertRaises(spec.SpecError):
             spec.identity({"host_id": "x", "user_id": "y", "user_name": "z"})
+
+    def load(self, text, suffix=".json"):
+        with tempfile.NamedTemporaryFile("w", suffix=suffix) as f:
+            f.write(text)
+            f.flush()
+            return spec.load(f.name)
+
+    def data(self, *extra, **top):
+        """A spec with one profile per dict in `extra`, named p0, p1, ..."""
+        profs = [{"name": f"p{n}", "folder_path": "f", "user": "u", "password_ref": "r", **e}
+                 for n, e in enumerate(extra or ({},))]
+        return json.dumps({"host_id": ME, "user_id": ME_UID, "user_name": ME_NAME,
+                           "server": {"address": "192.0.2.10"}, "profile": profs, **top})
+
+    def test_rotations(self):
+        self.assertEqual(spec.rotations(self.load(self.data())), {})
+        self.assertEqual(spec.rotations(self.load(self.data({}, scan={}))), {})
+        self.assertEqual(spec.rotations(self.load(self.data({}, {"rotate": 2}))), {"p1": 2})
+        self.assertEqual(
+            spec.rotations(self.load(self.data({}, {"rotate": 0}, scan={"rotate": 4}))),
+            {"p0": 4, "p1": 0})
+
+    def test_rotate_from_toml(self):
+        text = (f'host_id = "{ME}"\nuser_id = "{ME_UID}"\nuser_name = "n"\n'
+                '[server]\naddress = "192.0.2.10"\n[scan]\nrotate = 4\n'
+                '[[profile]]\nname = "A"\nfolder_path = "f"\nuser = "u"\npassword_ref = "r"\n')
+        self.assertEqual(spec.rotations(self.load(text, ".toml")), {"A": 4})
+
+    def test_bad_rotate(self):
+        for bad in (-1, True, False, "4", 4.0, None, [4]):
+            for text in (self.data({"rotate": bad}), self.data(scan={"rotate": bad})):
+                with self.subTest(bad=bad), self.assertRaises(spec.SpecError):
+                    self.load(text)
+        with self.assertRaises(spec.SpecError):
+            self.load(self.data(scan=4))
 
 
 if __name__ == "__main__":

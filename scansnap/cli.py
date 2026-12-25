@@ -9,6 +9,12 @@ import time
 from . import crypto, device, profiles, spec, wire
 
 
+def _rotation(text):
+    if not text.isdecimal():
+        raise argparse.ArgumentTypeError("must be a non-negative integer")
+    return int(text)
+
+
 def _parser():
     # No abbreviations: Python 3.11 reads "create --user" as an abbreviation of
     # --user-id/--user-name.
@@ -43,6 +49,8 @@ def _parser():
     c.add_argument("--user", required=True)
     c.add_argument("--password-ref", required=True)
     c.add_argument("--domain", default="")
+    c.add_argument("--rotate", type=_rotation, default=0,
+                   help="page rotation, the device's integer (PROTOCOL.md); default 0")
     cp = sub.add_parser("copy")
     cp.add_argument("src")
     cp.add_argument("dst")
@@ -201,7 +209,8 @@ def run(argv, out=sys.stdout):
             key, iv = _keys(args)
             want = spec.build(s, key, iv, _need_password_command(args))
             plan = profiles.plan_apply(state, want, spec.identity(s), prune=args.prune,
-                                       allow_foreign=args.allow_foreign)
+                                       allow_foreign=args.allow_foreign,
+                                       rotate=spec.rotations(s))
             _commit(dev, plan, args.commit, out)
         elif args.cmd == "delete":
             if not args.host_id:
@@ -215,7 +224,7 @@ def run(argv, out=sys.stdout):
                 pw = spec.fetch_password(_need_password_command(args), args.password_ref)
                 new = profiles.build_network_folder(args.name, ident, args.server,
                                                     args.folder, args.user, pw, key, iv,
-                                                    domain=args.domain)
+                                                    domain=args.domain, rotate=args.rotate)
                 plan = profiles.plan_create(state, new, ident)
             else:
                 over = {"folder_path": args.folder, "server_host": args.server}
