@@ -91,15 +91,21 @@ class Base(unittest.TestCase):
         s.pop("scan", None)
         if scan is not None:
             s["scan"] = scan
-        s["profile"][0].pop("rotate", None)
-        s["profile"][0].update(profile or {})
+        base = {k: s["profile"][0][k] for k in ("name", "folder_path", "user", "password_ref")}
+        s["profile"][0] = {**base, **(profile or {})}
         with open(self.spec, "w") as f:
             json.dump(s, f)
 
     @staticmethod
-    def rotation(state, name="A"):
-        return [i["rotate"] for p in state["profiles"] if p["prof_name"] == name
+    def scan_values(state, key="rotate", name="A"):
+        return [i[key] for p in state["profiles"] if p["prof_name"] == name
                 for i in p["scan_info"]]
+
+    SETTINGS = ("paper_handling", "blank_page", "file_format", "rotate")
+
+    def settings_of(self, state, name="A"):
+        """The four managed scan settings of a profile."""
+        return tuple(self.scan_values(state, k, name)[0] for k in self.SETTINGS)
 
 
 class TestCrypto(Base):
@@ -267,30 +273,41 @@ class TestProfiles(Base):
         self.assertEqual(new["disp_order"], old["disp_order"])
         self.assertEqual(new["network_folder_info"]["folder_path"], "S/B")
 
-    def test_build_rotate(self):
-        self.assertEqual(self.built()["scan_info"][0]["rotate"], 0)
-        new = profiles.build_network_folder("n", IDENT, "192.0.2.1", "f", "u", "p", KEY, IV,
-                                            rotate=4)
-        self.assertEqual(new["scan_info"][0]["rotate"], 4)
+    def test_build_scan_settings(self):
+        default = self.built()
+        self.assertEqual(self.settings_of({"profiles": [default]}), ("both", True, 2, 0))
+        new = profiles.build_network_folder(
+            "A", IDENT, "192.0.2.1", "f", "u", "p", KEY, IV,
+            scan={"paper_handling": "single", "blank_page": False, "file_format": 1, "rotate": 4})
+        self.assertEqual(self.settings_of({"profiles": [new]}), ("single", False, 1, 4))
+        self.assertEqual(set(new["scan_info"][0]), set(default["scan_info"][0]))
 
-    def test_apply_leaves_rotate_alone_unless_set(self):
+    def test_apply_leaves_scan_settings_alone_unless_set(self):
         first = profiles.plan_apply(self.fixture, [self.built()], IDENT).state
-        first["profiles"][-1]["scan_info"][0]["rotate"] = 4
+        first["profiles"][-1]["scan_info"][0].update(
+            paper_handling="single", blank_page=False, file_format=1, rotate=4)
         plan = profiles.plan_apply(first, [self.built()], IDENT)
         self.assertEqual([c.action for c in plan.changes], ["keep"])
-        self.assertEqual(self.rotation(plan.state), [4])
-        self.assertFalse(profiles.plan_apply(first, [self.built()], IDENT, rotate={"A": 4}).dirty)
+        self.assertEqual(self.settings_of(plan.state), ("single", False, 1, 4))
+        self.assertFalse(profiles.plan_apply(first, [self.built()], IDENT,
+                                             scan={"A": {"rotate": 4}}).dirty)
 
-    def test_apply_updates_rotate(self):
+    def test_apply_updates_scan_settings(self):
         first = profiles.plan_apply(self.fixture, [self.built()], IDENT).state
         first["profiles"][-1]["scan_info"][0]["unknown_field"] = "kept"
-        plan = profiles.plan_apply(first, [self.built()], IDENT, rotate={"A": 4})
+        plan = profiles.plan_apply(first, [self.built()], IDENT, scan={"A": {"rotate": 4}})
         self.assertEqual([(c.action, c.detail) for c in plan.changes],
                          [("update", "changed: rotate")])
-        self.assertEqual(self.rotation(plan.state), [4])
+        self.assertEqual(self.settings_of(plan.state), ("both", True, 2, 4))
         self.assertEqual(plan.profiles[-1]["scan_info"][0]["unknown_field"], "kept")
-        self.assertEqual(self.rotation(first), [0])  # the input is not mutated
-        both = profiles.plan_apply(first, [self.built(folder="S/B")], IDENT, rotate={"A": 4})
+        self.assertEqual(self.settings_of(first), ("both", True, 2, 0))  # input not mutated
+        others = {"paper_handling": "single", "blank_page": False, "file_format": 1}
+        plan = profiles.plan_apply(first, [self.built()], IDENT, scan={"A": others})
+        self.assertEqual(plan.changes[0].detail,
+                         "changed: blank_page, file_format, paper_handling")
+        self.assertEqual(self.settings_of(plan.state), ("single", False, 1, 0))
+        both = profiles.plan_apply(first, [self.built(folder="S/B")], IDENT,
+                                   scan={"A": {"rotate": 4}})
         self.assertEqual(both.changes[0].detail, "changed: folder_path, rotate")
 
     def test_delete_foreign_refused_by_default(self):
@@ -359,15 +376,30 @@ class TestCli(Base):
     def test_apply_rotate_from_the_spec(self):
         self.set_spec(scan={"rotate": 4})
         self.assertEqual(self.run_cli("apply", self.spec, commit=True)[0], 0)
-        self.assertEqual(self.rotation(self.state()), [4])
+        self.assertEqual(self.scan_values(self.state()), [4])
         self.set_spec()  # no field: the device's value stays
         rc, out = self.run_cli("apply", self.spec, commit=True)
         self.assertIn("nothing to change", out)
-        self.assertEqual(self.rotation(self.state()), [4])
+        self.assertEqual(self.scan_values(self.state()), [4])
         self.set_spec(scan={"rotate": 4}, profile={"rotate": 2})  # the profile wins
         rc, out = self.run_cli("apply", self.spec, commit=True)
         self.assertIn("update   A (changed: rotate)", out)
-        self.assertEqual(self.rotation(self.state()), [2])
+        self.assertEqual(self.scan_values(self.state()), [2])
+
+    def test_apply_scan_settings_from_the_spec(self):
+        self.set_spec(scan={"paper_handling": "single", "file_format": "jpeg"},
+                      profile={"blank_page": False})
+        self.assertEqual(self.run_cli("apply", self.spec, commit=True)[0], 0)
+        self.assertEqual(self.settings_of(self.state()), ("single", False, 1, 0))
+        self.set_spec()  # no fields: the device's values stay
+        rc, out = self.run_cli("apply", self.spec, commit=True)
+        self.assertIn("nothing to change", out)
+        self.assertEqual(self.settings_of(self.state()), ("single", False, 1, 0))
+        self.set_spec(scan={"paper_handling": "single", "file_format": "pdf"},
+                      profile={"paper_handling": "both"})  # the profile wins
+        rc, out = self.run_cli("apply", self.spec, commit=True)
+        self.assertIn("update   A (changed: file_format, paper_handling)", out)
+        self.assertEqual(self.settings_of(self.state()), ("both", False, 2, 0))
 
     def test_apply_rejects_a_bad_rotate(self):
         self.set_spec(scan={"rotate": -1})
@@ -381,11 +413,29 @@ class TestCli(Base):
                   "--password-ref", "r"]
         self.assertEqual(self.run_cli(*create, "--name", "C", commit=True)[0], 0)
         self.assertEqual(self.run_cli(*create, "--name", "D", "--rotate", "4", commit=True)[0], 0)
-        self.assertEqual(self.rotation(self.state(), "C"), [0])
-        self.assertEqual(self.rotation(self.state(), "D"), [4])
+        self.assertEqual(self.scan_values(self.state(), name="C"), [0])
+        self.assertEqual(self.scan_values(self.state(), name="D"), [4])
         for bad in ("-1", "4.0", "x", ""):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.run_cli(*create, "--name", "E", "--rotate", bad, commit=True)
+        self.assertNotIn("E", names(self.state()))
+
+    def test_create_scan_settings(self):
+        create = [*ID_ARGS, "create", "--server", "192.0.2.1", "--folder", "f", "--user", "u",
+                  "--password-ref", "r"]
+        rc, _ = self.run_cli(*create, "--name", "C", "--paper-handling", "single",
+                             "--no-blank-page", "--file-format", "jpeg", "--rotate", "4",
+                             commit=True)
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.settings_of(self.state(), "C"), ("single", False, 1, 4))
+        rc, _ = self.run_cli(*create, "--name", "D", "--blank-page", "--file-format", "pdf",
+                             commit=True)
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.settings_of(self.state(), "D"), ("both", True, 2, 0))
+        for bad in (("--paper-handling", "duplex"), ("--file-format", "tiff"),
+                    ("--file-format", "1")):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.run_cli(*create, "--name", "E", *bad, commit=True)
         self.assertNotIn("E", names(self.state()))
 
     def test_output_has_no_secret(self):
@@ -726,7 +776,7 @@ class TestNetworkDevice(Base):
         out = io.StringIO()
         self.assertEqual(cli.run(base + ["--commit", "apply", self.spec], out), 0)
         self.assertIn("update   A (changed: rotate)", out.getvalue())
-        self.assertEqual(self.rotation(self.fake.state), [4])
+        self.assertEqual(self.scan_values(self.fake.state), [4])
         out = io.StringIO()
         self.assertEqual(cli.run(base + ["apply", self.spec], out), 0)
         self.assertIn("nothing to change", out.getvalue())
@@ -768,25 +818,44 @@ class TestSpec(unittest.TestCase):
         return json.dumps({"host_id": ME, "user_id": ME_UID, "user_name": ME_NAME,
                            "server": {"address": "192.0.2.10"}, "profile": profs, **top})
 
-    def test_rotations(self):
-        self.assertEqual(spec.rotations(self.load(self.data())), {})
-        self.assertEqual(spec.rotations(self.load(self.data({}, scan={}))), {})
-        self.assertEqual(spec.rotations(self.load(self.data({}, {"rotate": 2}))), {"p1": 2})
+    def test_scan_settings(self):
+        def settings(*extra, **top):
+            return spec.scan_settings(self.load(self.data(*extra, **top)))
+
+        self.assertEqual(settings(), {})
+        self.assertEqual(settings({}, scan={}), {})
+        self.assertEqual(settings({}, {"rotate": 2}), {"p1": {"rotate": 2}})
         self.assertEqual(
-            spec.rotations(self.load(self.data({}, {"rotate": 0}, scan={"rotate": 4}))),
-            {"p0": 4, "p1": 0})
+            settings({}, {"rotate": 0, "blank_page": True, "file_format": "jpeg"},
+                     scan={"rotate": 4, "blank_page": False, "file_format": "pdf",
+                           "paper_handling": "single"}),
+            {"p0": {"rotate": 4, "blank_page": False, "file_format": 2,
+                    "paper_handling": "single"},
+             "p1": {"rotate": 0, "blank_page": True, "file_format": 1,
+                    "paper_handling": "single"}})
 
-    def test_rotate_from_toml(self):
+    def test_scan_settings_from_toml(self):
         text = (f'host_id = "{ME}"\nuser_id = "{ME_UID}"\nuser_name = "n"\n'
-                '[server]\naddress = "192.0.2.10"\n[scan]\nrotate = 4\n'
-                '[[profile]]\nname = "A"\nfolder_path = "f"\nuser = "u"\npassword_ref = "r"\n')
-        self.assertEqual(spec.rotations(self.load(text, ".toml")), {"A": 4})
+                '[server]\naddress = "192.0.2.10"\n[scan]\nrotate = 4\nblank_page = false\n'
+                '[[profile]]\nname = "A"\nfolder_path = "f"\nuser = "u"\npassword_ref = "r"\n'
+                'paper_handling = "both"\nfile_format = "pdf"\n')
+        self.assertEqual(spec.scan_settings(self.load(text, ".toml")),
+                         {"A": {"rotate": 4, "blank_page": False, "paper_handling": "both",
+                                "file_format": 2}})
 
-    def test_bad_rotate(self):
-        for bad in (-1, True, False, "4", 4.0, None, [4]):
-            for text in (self.data({"rotate": bad}), self.data(scan={"rotate": bad})):
-                with self.subTest(bad=bad), self.assertRaises(spec.SpecError):
-                    self.load(text)
+    def test_bad_scan_settings(self):
+        bad_values = {
+            "rotate": (-1, True, False, "4", 4.0, None, [4]),
+            "paper_handling": ("duplex", "", "Both", True, 1, None, ["both"]),
+            "blank_page": (0, 1, "false", "", None, [False]),
+            "file_format": (1, 2, "PDF", "tiff", None, True, ["pdf"]),
+        }
+        for key, values in bad_values.items():
+            for bad in values:
+                for text in (self.data({key: bad}), self.data(scan={key: bad})):
+                    with self.subTest(key=key, bad=bad), \
+                            self.assertRaisesRegex(spec.SpecError, key):
+                        self.load(text)
         with self.assertRaises(spec.SpecError):
             self.load(self.data(scan=4))
 

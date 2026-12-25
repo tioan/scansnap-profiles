@@ -8,15 +8,19 @@
     address = "192.0.2.10"        # IP preferred; a hostname leaves ip_address empty
     domain = ""
     [scan]                        # optional: scan settings for all profiles
+    paper_handling = "both"       # "both" sides or "single"
+    blank_page = false            # true: the scanner drops blank sides
+    file_format = "pdf"           # "pdf" or "jpeg"
     rotate = 4                    # page rotation, the device's integer (PROTOCOL.md)
     [[profile]]
     name = "Docs"
     folder_path = "Share/Docs"
     user = "alice"
     password_ref = "alice"        # handed to the password command, never stored
-    rotate = 0                    # optional: wins over [scan]
+    rotate = 0                    # optional: each [scan] setting, and wins over it
 
-Without `rotate`, a new profile gets 0 and apply leaves an existing value alone.
+Without a setting, a new profile gets the defaults (both sides, blank sides dropped,
+PDF, no rotation) and apply leaves the value of an existing profile alone.
 """
 
 import json
@@ -29,6 +33,19 @@ from . import profiles
 
 class SpecError(Exception):
     pass
+
+
+# Scan settings of [scan] and of a profile: key -> (what is allowed, the device's
+# scan_info value for a spec value, or None if that is not allowed). The keys are
+# the device's field names. type(), not isinstance(): a bool is not a rotation.
+_SCAN_SETTINGS = {
+    "paper_handling": ('"both" or "single"',
+                       lambda v: v if v in profiles.PAPER_HANDLING else None),
+    "blank_page": ("true or false", lambda v: v if type(v) is bool else None),
+    "file_format": ('"pdf" or "jpeg"',
+                    lambda v: profiles.FILE_FORMATS.get(v) if type(v) is str else None),
+    "rotate": ("a non-negative integer", lambda v: v if type(v) is int and v >= 0 else None),
+}
 
 
 def load(path):
@@ -46,26 +63,32 @@ def load(path):
     scan = data.get("scan", {})
     if not isinstance(scan, dict):
         raise SpecError("spec 'scan' must be a table")
-    _check_rotate(scan, "scan")
+    _check_scan(scan, "scan")
     for p in data["profile"]:
         for k in ("name", "folder_path", "user", "password_ref"):
             if not p.get(k):
                 raise SpecError(f"profile {p.get('name', '?')!r} lacks {k!r}")
-        _check_rotate(p, f"profile {p['name']!r}")
+        _check_scan(p, f"profile {p['name']!r}")
     return data
 
 
-def _check_rotate(table, where):
-    # type(), not isinstance(): a bool is not a rotation.
-    if "rotate" in table and (type(table["rotate"]) is not int or table["rotate"] < 0):
-        raise SpecError(f"{where}: rotate must be a non-negative integer")
+def _check_scan(table, where):
+    for key, (allowed, device_value) in _SCAN_SETTINGS.items():
+        if key in table and device_value(table[key]) is None:
+            raise SpecError(f"{where}: {key} must be {allowed}")
 
 
-def rotations(spec):
-    """{profile name: rotate} for the profiles the spec sets a rotation for."""
+def scan_settings(spec):
+    """{profile name: {scan_info field: device value}} for what the spec sets."""
     default = spec.get("scan", {})
-    return {p["name"]: {**default, **p}["rotate"] for p in spec["profile"]
-            if "rotate" in default or "rotate" in p}
+    out = {}
+    for p in spec["profile"]:
+        merged = {**default, **p}
+        settings = {key: device_value(merged[key])
+                    for key, (_, device_value) in _SCAN_SETTINGS.items() if key in merged}
+        if settings:
+            out[p["name"]] = settings
+    return out
 
 
 def fetch_password(command, ref):
@@ -93,11 +116,11 @@ def identity(data):
 def build(spec, key, iv, password_command):
     srv = spec["server"]
     ident = identity(spec)
-    rotate = rotations(spec)
+    scan = scan_settings(spec)
     out = []
     for p in spec["profile"]:
         out.append(profiles.build_network_folder(
             p["name"], ident, srv["address"], p["folder_path"], p["user"],
             fetch_password(password_command, p["password_ref"]), key, iv,
-            domain=srv.get("domain", ""), rotate=rotate.get(p["name"], 0)))
+            domain=srv.get("domain", ""), scan=scan.get(p["name"])))
     return out

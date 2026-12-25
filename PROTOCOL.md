@@ -129,6 +129,28 @@ A profile is an opaque dict; preserve every field on a round trip. Top-level key
 - A freshly created profile must carry the full top-level field set (see the fixture),
   not only name/type/network_folder_info, or the scanner rejects it.
 
+### scan_info[]
+
+The scan settings of a profile. `apply` can set these fields; the others are kept as they are.
+
+| Field | Values | Effect |
+|---|---|---|
+| `paper_handling` | `"both"`, `"single"` (as in `paper_handling_select`) | both sides of a sheet, or one |
+| `blank_page` | `true`, `false` | `true`: the scanner drops blank sides |
+| `file_format` | 1 = JPEG, 2 = PDF (`file_format_select` names both) | the files written to the folder |
+| `rotate` | an integer, below | page rotation |
+
+Verified on the iX1600 (fw 0V00):
+
+- `file_format` 1 with `paper_handling` "single" writes one .jpg per sheet (three sheets gave
+  three files at 300 dpi). `file_format` 1 with "both" is not tested.
+- `file_format` 2 writes one PDF per batch.
+- `paper_handling` "both" with `blank_page` false gives exactly two pages per sheet (three
+  sheets gave a 6-page PDF), blank backs included. With `blank_page` true the scanner drops
+  blank sides.
+- ScanSnap Home's help hides "PDF page split" for network-folder profiles: the scanner cannot
+  start a new PDF per sheet.
+
 ### scan_info[].rotate
 
 Page rotation, an integer. ScanSnap Home's binary lists its option names in the order of the
@@ -151,7 +173,8 @@ values the index is only a hypothesis.
 
 Measured with `paper_handling: both`, one double-sided sheet per value, loaded printed side to
 the back and top edge up: the orientation came from OCRmyPDF's "page is facing" messages and
-was checked by eye. Loaded that way, both sides arrive upside down with 0 and upright with 4.
+was checked by eye. Loaded that way, both sides arrive upside down with 0 and upright with 4;
+4 also turns the front correctly with `paper_handling` "single".
 PFU's help offers automatic rotation only for profiles managed on a computer, not for network
 folders.
 

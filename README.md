@@ -42,6 +42,9 @@ address = "192.0.2.10"   # the SMB server; an IP is safest (a name must resolve 
 domain = ""
 
 [scan]                   # optional: scan settings for all profiles
+paper_handling = "both"  # "both" sides or "single"
+blank_page = false       # true: the scanner drops blank sides
+file_format = "pdf"      # "pdf" or "jpeg"
 rotate = 4               # page rotation, the scanner's integer (PROTOCOL.md)
 
 [[profile]]
@@ -55,7 +58,7 @@ name = "Bob"
 folder_path = "/Share/Bob"
 user = "bob_scanner"
 password_ref = "bob_scanner"
-rotate = 0                       # optional: wins over [scan]
+rotate = 0                       # optional: each [scan] setting can be given per profile and wins
 ```
 
 Then:
@@ -69,12 +72,12 @@ The first command prints the plan. The second writes it. After the first write, 
 
 `--password-command` runs without a shell; `{ref}` is replaced by the profile's `password_ref`. Passwords stay in memory and are never printed; the plan names changed fields, not values.
 
-`rotate` is the integer the scanner stores; [PROTOCOL.md](PROTOCOL.md) lists the values (0, 2 and 4 are verified). Without it, a new profile gets 0 (no rotation) and `apply` leaves the value of an existing profile alone.
+The scan settings are explained in [PROTOCOL.md](PROTOCOL.md); `rotate` is the integer the scanner stores (0, 2 and 4 are verified). Without a setting, a new profile gets `paper_handling` "both", `blank_page` true, `file_format` "pdf" and `rotate` 0, and `apply` leaves the value of an existing profile alone.
 
 Other commands:
 
 ```
-scansnap --device ... --host-id H --user-id U --user-name N create --name N --server IP --folder F --user U --password-ref R [--rotate V]
+scansnap --device ... --host-id H --user-id U --user-name N create --name N --server IP --folder F --user U --password-ref R [--paper-handling both|single] [--blank-page|--no-blank-page] [--file-format pdf|jpeg] [--rotate V]
 scansnap --device ... --host-id H --user-id U --user-name N copy SRC DST [--folder F] [--server S]
 scansnap --device ... --host-id H --user-id U [--allow-foreign] delete NAME
 scansnap --device ... --host-id H --user-id U restore scanner.json

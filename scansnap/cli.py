@@ -49,7 +49,11 @@ def _parser():
     c.add_argument("--user", required=True)
     c.add_argument("--password-ref", required=True)
     c.add_argument("--domain", default="")
-    c.add_argument("--rotate", type=_rotation, default=0,
+    c.add_argument("--paper-handling", choices=profiles.PAPER_HANDLING, help="default both")
+    c.add_argument("--blank-page", action=argparse.BooleanOptionalAction,
+                   help="the scanner drops blank sides; default yes")
+    c.add_argument("--file-format", choices=sorted(profiles.FILE_FORMATS), help="default pdf")
+    c.add_argument("--rotate", type=_rotation,
                    help="page rotation, the device's integer (PROTOCOL.md); default 0")
     cp = sub.add_parser("copy")
     cp.add_argument("src")
@@ -74,6 +78,13 @@ def _read_hex(path):
 
 def _keys(args):
     return crypto.load_key_material(_read_hex(args.key_file), _read_hex(args.iv_file))
+
+
+def _scan_settings(args):
+    """The scan_info fields the create options set."""
+    given = {"paper_handling": args.paper_handling, "blank_page": args.blank_page,
+             "file_format": profiles.FILE_FORMATS.get(args.file_format), "rotate": args.rotate}
+    return {k: v for k, v in given.items() if v is not None}
 
 
 def _need_password_command(args):
@@ -210,7 +221,7 @@ def run(argv, out=sys.stdout):
             want = spec.build(s, key, iv, _need_password_command(args))
             plan = profiles.plan_apply(state, want, spec.identity(s), prune=args.prune,
                                        allow_foreign=args.allow_foreign,
-                                       rotate=spec.rotations(s))
+                                       scan=spec.scan_settings(s))
             _commit(dev, plan, args.commit, out)
         elif args.cmd == "delete":
             if not args.host_id:
@@ -224,7 +235,8 @@ def run(argv, out=sys.stdout):
                 pw = spec.fetch_password(_need_password_command(args), args.password_ref)
                 new = profiles.build_network_folder(args.name, ident, args.server,
                                                     args.folder, args.user, pw, key, iv,
-                                                    domain=args.domain, rotate=args.rotate)
+                                                    domain=args.domain,
+                                                    scan=_scan_settings(args))
                 plan = profiles.plan_create(state, new, ident)
             else:
                 over = {"folder_path": args.folder, "server_host": args.server}
